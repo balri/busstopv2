@@ -33,6 +33,7 @@ function isStop(value: unknown): value is Stop {
 export async function getStopsFromBlob(): Promise<Stop[]> {
 	const result = await get(STOPS_BLOB_PATH, {
 		access: 'public',
+		token: process.env['BLOB_READ_WRITE_TOKEN'],
 		useCache: false,
 	});
 	if (!result) {
@@ -55,5 +56,6 @@ export async function putStopsInBlob(stops: Stop[]): Promise<void> {
 		addRandomSuffix: false,
 		allowOverwrite: true,
 		contentType: 'application/json',
+		token: process.env['BLOB_READ_WRITE_TOKEN'],
 	});
 }
