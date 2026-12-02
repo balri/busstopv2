@@ -142,16 +142,22 @@ export function useBusStatus() {
 	}, []);
 
 	useEffect(() => {
-		if (!status || arrivedRef.current) return;
+		if (!status) return;
 		const secondsLeft = Math.max(0, status.estimatedTime - now);
 		if (secondsLeft > 0) return;
 
-		arrivedRef.current = true;
 		if (status.keyword) {
-			setScreen('arrived');
-			setStopVisible(true);
+			arrivedRef.current = true;
+			if (screen !== 'arrived') {
+				setScreen('arrived');
+				setStopVisible(true);
+			}
 			return;
 		}
+
+		if (arrivedRef.current || screen !== 'active') return;
+
+		arrivedRef.current = true;
 
 		let cancelled = false;
 		void getPosition()
@@ -182,7 +188,7 @@ export function useBusStatus() {
 		return () => {
 			cancelled = true;
 		};
-	}, [now, status, stopEverything, stopPolling, updateLocation]);
+	}, [now, screen, status, stopEverything, stopPolling, updateLocation]);
 
 	return { screen, status, location, distance, now, stopVisible };
 }
