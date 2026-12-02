@@ -7,7 +7,7 @@ import { pipeline } from 'stream/promises';
 import { Readable } from 'stream';
 import * as unzipper from 'unzipper';
 
-import type { Stop } from './stops-blob';
+import type { Stop } from './stops-blob.js';
 
 const GTFS_URL = 'https://gtfsrt.api.translink.com.au/GTFS/SEQ_GTFS.zip';
 const TARGET_ROUTE_SHORT_NAME = '61';

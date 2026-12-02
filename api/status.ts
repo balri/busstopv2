@@ -3,8 +3,8 @@ import GtfsRealtimeBindings from 'gtfs-realtime-bindings';
 import { DateTime } from 'luxon';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 
-import { getStopsFromBlob } from '../lib/stops-blob';
-import { haversine, xorDecrypt } from './utils';
+import { getStopsFromBlob } from '../lib/stops-blob.js';
+import { haversine, xorDecrypt } from './utils.js';
 
 const GTFS_RT_URL =
 	'https://gtfsrt.api.translink.com.au/api/realtime/SEQ/TripUpdates';

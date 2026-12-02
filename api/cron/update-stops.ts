@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 
-import { putStopsInBlob } from '../../lib/stops-blob';
-import { generateGtfsStops } from '../../lib/update-gtfs-stops';
+import { putStopsInBlob } from '../../lib/stops-blob.js';
+import { generateGtfsStops } from '../../lib/update-gtfs-stops.js';
 
 export default async function handler(
 	req: VercelRequest,

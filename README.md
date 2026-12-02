@@ -36,6 +36,11 @@ from `api/`.
 
 Vercel runs `/api/cron/update-stops` daily at 03:00 Brisbane time. The job
 downloads Translink's GTFS feed, rebuilds the route 61 stop dataset, and
-overwrites the `stops.json` blob. Attach the Blob store to the Vercel project
-and configure `CRON_SECRET`; Vercel sends it as a bearer token when invoking
-the scheduled function. The cron function allows up to 60 seconds to complete.
+overwrites the `stops.json` blob. Connect the Blob store to this Vercel project
+for the Production environment. The SDK uses the connected store's
+`BLOB_STORE_ID` and Vercel's runtime OIDC token; a `BLOB_READ_WRITE_TOKEN` is not
+required in Production. For local development, run `vercel env pull` to load
+the Development connection settings.
+
+Configure `CRON_SECRET`; Vercel sends it as a bearer token when invoking the
+scheduled function. The cron function allows up to 60 seconds to complete.
