@@ -17,6 +17,21 @@ The function uses `MIN_DISTANCE` (default `100` metres),
 environment variables. Stop data is read from the `stops.json` file in the
 project's Vercel Blob store.
 
+## Web app
+
+The React frontend is built with Vite and served alongside the API:
+
+```sh
+npm run dev
+npm run build
+```
+
+For local development with Vercel Functions, run `vercel dev`; it starts the
+Vite dev server on Vercel's assigned port.
+
+Vercel builds the frontend into `dist` and continues to serve the API functions
+from `api/`.
+
 ## Updating stop data
 
 Vercel runs `/api/cron/update-stops` daily at 03:00 Brisbane time. The job

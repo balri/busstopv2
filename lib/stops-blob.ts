@@ -1,6 +1,6 @@
-import { get, put } from "@vercel/blob";
+import { get, put } from '@vercel/blob';
 
-export const STOPS_BLOB_PATH = "stops.json";
+export const STOPS_BLOB_PATH = 'stops.json';
 
 export interface Stop {
 	stop_id: string;
@@ -14,25 +14,25 @@ export interface Stop {
 }
 
 function isStop(value: unknown): value is Stop {
-	if (typeof value !== "object" || value === null) return false;
+	if (typeof value !== 'object' || value === null) return false;
 
 	const stop = value as Record<string, unknown>;
 	return (
-		typeof stop["stop_id"] === "string" &&
-		typeof stop["stop_code"] === "string" &&
-		typeof stop["stop_name"] === "string" &&
-		typeof stop["stop_desc"] === "string" &&
-		typeof stop["stop_lat"] === "number" &&
-		typeof stop["stop_lon"] === "number" &&
-		typeof stop["direction_id"] === "number" &&
-		Array.isArray(stop["route_ids"]) &&
-		stop["route_ids"].every((routeId) => typeof routeId === "string")
+		typeof stop['stop_id'] === 'string' &&
+		typeof stop['stop_code'] === 'string' &&
+		typeof stop['stop_name'] === 'string' &&
+		typeof stop['stop_desc'] === 'string' &&
+		typeof stop['stop_lat'] === 'number' &&
+		typeof stop['stop_lon'] === 'number' &&
+		typeof stop['direction_id'] === 'number' &&
+		Array.isArray(stop['route_ids']) &&
+		stop['route_ids'].every((routeId) => typeof routeId === 'string')
 	);
 }
 
 export async function getStopsFromBlob(): Promise<Stop[]> {
 	const result = await get(STOPS_BLOB_PATH, {
-		access: "public",
+		access: 'public',
 		useCache: false,
 	});
 	if (!result) {
@@ -51,9 +51,9 @@ export async function getStopsFromBlob(): Promise<Stop[]> {
 
 export async function putStopsInBlob(stops: Stop[]): Promise<void> {
 	await put(STOPS_BLOB_PATH, JSON.stringify(stops), {
-		access: "public",
+		access: 'public',
 		addRandomSuffix: false,
 		allowOverwrite: true,
-		contentType: "application/json",
+		contentType: 'application/json',
 	});
 }

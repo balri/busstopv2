@@ -18,8 +18,8 @@ export function haversine(
 }
 
 export function xorDecrypt(encoded: string, key: string): string {
-	const text = Buffer.from(encoded, "base64").toString("binary");
-	let result = "";
+	const text = Buffer.from(encoded, 'base64').toString('binary');
+	let result = '';
 	for (let index = 0; index < text.length; index++) {
 		result += String.fromCharCode(
 			text.charCodeAt(index) ^ key.charCodeAt(index % key.length),
