@@ -1,5 +1,6 @@
 import type { Screen, StatusResponse } from '../types';
 import { formatDistance, formatTime, MAX_DISTANCE } from '../utils/busStatus';
+import { getMapUrl } from '../utils/map';
 
 interface StatusHeadingProps {
 	screen: Screen;
@@ -29,7 +30,7 @@ export function StatusHeading({
 
 	const showDistance = status && distance !== null;
 	const distanceText =
-		showDistance && distance > MAX_DISTANCE ? 'View in Google Maps' : null;
+		showDistance && distance > MAX_DISTANCE ? 'View in Maps' : null;
 
 	return (
 		<>
@@ -41,7 +42,11 @@ export function StatusHeading({
 						<>
 							<br />
 							<a
-								href={`https://www.google.com/maps/search/?api=1&query=${status.nearest.stopLat},${status.nearest.stopLon}`}
+								href={getMapUrl(
+									status.nearest.stopLat,
+									status.nearest.stopLon,
+									status.nearest.stopName,
+								)}
 								target="_blank"
 								rel="noreferrer"
 							>
