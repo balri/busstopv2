@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { xorDecrypt } from '../../api/utils.js';
@@ -63,8 +63,17 @@ const validStatus: StatusResponse = {
 };
 
 let fetchMock: ReturnType<typeof vi.fn<typeof fetch>>;
+let originalHiddenDescriptor: PropertyDescriptor | undefined;
 
 beforeEach(() => {
+	originalHiddenDescriptor = Object.getOwnPropertyDescriptor(
+		document,
+		'hidden',
+	);
+	Object.defineProperty(document, 'hidden', {
+		configurable: true,
+		value: false,
+	});
 	allowLocation();
 	fetchMock = vi.fn<typeof fetch>();
 	fetchMock.mockResolvedValue(makeResponse(200, validStatus));
@@ -73,9 +82,15 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+	cleanup();
 	vi.restoreAllMocks();
 	vi.unstubAllGlobals();
 	vi.useRealTimers();
+	if (originalHiddenDescriptor) {
+		Object.defineProperty(document, 'hidden', originalHiddenDescriptor);
+	} else {
+		Reflect.deleteProperty(document, 'hidden');
+	}
 });
 
 describe('useBusStatus', () => {
@@ -157,6 +172,10 @@ describe('useBusStatus', () => {
 			makeResponse(200, {
 				...validStatus,
 				estimatedTime: 0,
+				nearest: {
+					...validStatus.nearest,
+					stopLat: -27.51,
+				},
 			}),
 		);
 
@@ -167,11 +186,111 @@ describe('useBusStatus', () => {
 
 		await new Promise((resolve) => window.setTimeout(resolve, 1100));
 		await act(async () => {
-			resolveArrival?.(makePosition(-27.51, 153));
+			resolveArrival?.(makePosition());
 		});
 
 		await waitFor(() => expect(result.current.screen).toBe('not-close'));
 		expect(result.current.stopVisible).toBe(true);
 		expect(fetchMock).toHaveBeenCalledOnce();
+	});
+
+	it('refreshes an expired status before resolving arrival after becoming visible', async () => {
+		let nowMillis = Date.now();
+		vi.spyOn(Date, 'now').mockImplementation(() => nowMillis);
+		const initialStatus = {
+			...validStatus,
+			estimatedTime: Math.floor(nowMillis / 1000) + 2,
+		};
+		const arrivedStatus = {
+			...validStatus,
+			estimatedTime: 0,
+			keyword: 'SECRET',
+		};
+		fetchMock
+			.mockResolvedValueOnce(makeResponse(200, initialStatus))
+			.mockResolvedValueOnce(makeResponse(200, arrivedStatus));
+		const getCurrentPosition = vi.fn((success: PositionCallback) => {
+			success(makePosition());
+		});
+		vi.stubGlobal('navigator', {
+			geolocation: { getCurrentPosition },
+		});
+
+		const { result } = renderHook(() => useBusStatus());
+
+		await waitFor(() => expect(result.current.screen).toBe('active'));
+		expect(getCurrentPosition).toHaveBeenCalledOnce();
+
+		Object.defineProperty(document, 'hidden', {
+			configurable: true,
+			value: true,
+		});
+		await act(async () => {
+			document.dispatchEvent(new Event('visibilitychange'));
+		});
+		nowMillis += 3000;
+		Object.defineProperty(document, 'hidden', {
+			configurable: true,
+			value: false,
+		});
+		await act(async () => {
+			document.dispatchEvent(new Event('visibilitychange'));
+		});
+
+		await waitFor(() => expect(result.current.screen).toBe('arrived'));
+		expect(result.current.status?.keyword).toBe('SECRET');
+		expect(fetchMock).toHaveBeenCalledTimes(2);
+		expect(getCurrentPosition).toHaveBeenCalledTimes(2);
+		expect(result.current.stopVisible).toBe(true);
+	});
+
+	it('uses the new close location when an expired status has no keyword', async () => {
+		let nowMillis = Date.now();
+		vi.spyOn(Date, 'now').mockImplementation(() => nowMillis);
+		const initialStatus = {
+			...validStatus,
+			estimatedTime: Math.floor(nowMillis / 1000) + 2,
+		};
+		const expiredStatus = {
+			...validStatus,
+			estimatedTime: 0,
+		};
+		fetchMock
+			.mockResolvedValueOnce(makeResponse(200, initialStatus))
+			.mockResolvedValueOnce(makeResponse(200, expiredStatus));
+		const getCurrentPosition = vi.fn((success: PositionCallback) => {
+			success(makePosition());
+		});
+		vi.stubGlobal('navigator', {
+			geolocation: { getCurrentPosition },
+		});
+
+		const { result } = renderHook(() => useBusStatus());
+
+		await waitFor(() => expect(result.current.screen).toBe('active'));
+		expect(result.current.distance).toBe(0);
+
+		Object.defineProperty(document, 'hidden', {
+			configurable: true,
+			value: true,
+		});
+		await act(async () => {
+			document.dispatchEvent(new Event('visibilitychange'));
+		});
+		nowMillis += 3000;
+		Object.defineProperty(document, 'hidden', {
+			configurable: true,
+			value: false,
+		});
+		await act(async () => {
+			document.dispatchEvent(new Event('visibilitychange'));
+			await new Promise((resolve) => window.setTimeout(resolve, 0));
+		});
+
+		expect(fetchMock).toHaveBeenCalledTimes(2);
+		await waitFor(() => expect(getCurrentPosition).toHaveBeenCalledTimes(3));
+		expect(result.current.distance).toBe(0);
+		expect(result.current.screen).toBe('active');
+		expect(result.current.stopVisible).toBe(false);
 	});
 });

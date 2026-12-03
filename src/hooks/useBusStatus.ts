@@ -15,19 +15,14 @@ export function useBusStatus() {
 	const arrivedRef = useRef(false);
 	const currentStatusRef = useRef<StatusResponse | null>(null);
 	const mountedRef = useRef(false);
+	const visibilityRefreshRef = useRef(false);
 	const [screen, setScreen] = useState<Screen>('loading');
 	const [status, setStatus] = useState<StatusResponse | null>(null);
 	const [location, setLocation] = useState<Coordinates | null>(null);
 	const [distance, setDistance] = useState<number | null>(null);
 	const [now, setNow] = useState(() => Math.floor(Date.now() / 1000));
 	const [stopVisible, setStopVisible] = useState(false);
-
-	useEffect(() => {
-		mountedRef.current = true;
-		return () => {
-			mountedRef.current = false;
-		};
-	}, []);
+	const [refreshingOnVisible, setRefreshingOnVisible] = useState(false);
 
 	const stopPolling = useCallback(() => {
 		pollEnabledRef.current = false;
@@ -115,6 +110,39 @@ export function useBusStatus() {
 	}, [stopEverything, stopPolling, updateLocation]);
 
 	useEffect(() => {
+		mountedRef.current = true;
+		const handleVisibilityChange = () => {
+			const isVisible = !document.hidden;
+			if (!isVisible) return;
+
+			const currentNow = Math.floor(Date.now() / 1000);
+			setNow(currentNow);
+			if (
+				!currentStatusRef.current ||
+				currentStatusRef.current.keyword ||
+				!pollEnabledRef.current ||
+				visibilityRefreshRef.current
+			) {
+				return;
+			}
+
+			visibilityRefreshRef.current = true;
+			setRefreshingOnVisible(true);
+			void fetchStatus().finally(() => {
+				visibilityRefreshRef.current = false;
+				if (!mountedRef.current) return;
+				setRefreshingOnVisible(false);
+				setNow(Math.floor(Date.now() / 1000));
+			});
+		};
+		document.addEventListener('visibilitychange', handleVisibilityChange);
+		return () => {
+			mountedRef.current = false;
+			document.removeEventListener('visibilitychange', handleVisibilityChange);
+		};
+	}, [fetchStatus]);
+
+	useEffect(() => {
 		void fetchStatus();
 		const timer = window.setInterval(() => {
 			if (!document.hidden && pollEnabledRef.current) {
@@ -127,9 +155,11 @@ export function useBusStatus() {
 	useEffect(() => {
 		if (!status || screen !== 'active') return;
 		let timer = 0;
+		let cancelled = false;
 		const refreshDistance = () => {
 			void getPosition()
 				.then((coords) => {
+					if (cancelled) return;
 					setDistance(
 						haversine(
 							coords.lat,
@@ -140,12 +170,16 @@ export function useBusStatus() {
 					);
 				})
 				.catch((error: unknown) => {
+					if (cancelled) return;
 					console.error('Failed to refresh location:', error);
 					window.clearInterval(timer);
 				});
 		};
 		timer = window.setInterval(refreshDistance, 1000);
-		return () => window.clearInterval(timer);
+		return () => {
+			cancelled = true;
+			window.clearInterval(timer);
+		};
 	}, [screen, status]);
 
 	useEffect(() => {
@@ -157,7 +191,7 @@ export function useBusStatus() {
 	}, []);
 
 	useEffect(() => {
-		if (!status) return;
+		if (!status || document.hidden || refreshingOnVisible) return;
 		const secondsLeft = Math.max(0, status.estimatedTime - now);
 		if (secondsLeft > 0) return;
 
@@ -202,7 +236,15 @@ export function useBusStatus() {
 				stopEverything();
 				setScreen('no-location');
 			});
-	}, [now, screen, status, stopEverything, stopPolling, updateLocation]);
+	}, [
+		now,
+		screen,
+		status,
+		refreshingOnVisible,
+		stopEverything,
+		stopPolling,
+		updateLocation,
+	]);
 
 	return { screen, status, location, distance, now, stopVisible };
 }
