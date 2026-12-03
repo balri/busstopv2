@@ -122,5 +122,5 @@ export function getStopTransitionDuration(): number {
 		window.getComputedStyle(document.documentElement).fontSize,
 	);
 	const stopFinal = window.innerWidth / 2 + offset * rem;
-	return ((window.innerWidth - stopFinal) / ROAD_SPEED) * 0.5;
+	return (window.innerWidth - stopFinal) / ROAD_SPEED;
 }

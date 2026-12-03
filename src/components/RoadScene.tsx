@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { getStopTransitionDuration, ROAD_SPEED } from '../utils/busStatus';
 
 interface RoadSceneProps {
@@ -18,15 +18,9 @@ export function RoadScene({
 	} = {
 		'--road-animation-duration': `${32 / ROAD_SPEED}s`,
 	};
-
-	useEffect(() => {
-		if (!stopVisible) return;
-		const timer = window.setTimeout(
-			() => setRoadMoving(false),
-			getStopTransitionDuration() * 1000 + 100,
-		);
-		return () => window.clearTimeout(timer);
-	}, [stopVisible]);
+	const stopTransitionDuration = stopVisible
+		? getStopTransitionDuration()
+		: null;
 
 	return (
 		<div className={`road${roadMoving ? '' : ' stopped'}`} style={roadStyle}>
@@ -40,12 +34,17 @@ export function RoadScene({
 				aria-hidden="true"
 			/>
 			<div
-				className={`bus-stop${stopVisible ? ' visible' : ' hidden'}`}
+				className={`bus-stop${stopVisible ? ' visible' : ''}`}
 				style={
-					stopVisible
-						? { transitionDuration: `${getStopTransitionDuration()}s` }
-						: undefined
+					stopTransitionDuration === null
+						? undefined
+						: { transitionDuration: `${stopTransitionDuration}s` }
 				}
+				onTransitionEnd={(event) => {
+					if (stopVisible && event.propertyName === 'left') {
+						setRoadMoving(false);
+					}
+				}}
 				aria-hidden="true"
 			>
 				🚏

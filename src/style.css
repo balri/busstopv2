@@ -115,16 +115,14 @@ body {
 	transform: translate(-50%, 0);
 	transition-property: left;
 	transition-timing-function: linear;
+	visibility: hidden;
 	z-index: 5;
-}
-
-.bus-stop.hidden {
-	display: none;
 }
 
 .bus-stop.visible {
 	left: calc(50% + 2rem);
 	transform: translate(-50%, -50%);
+	visibility: visible;
 }
 
 .headlight-beam {
