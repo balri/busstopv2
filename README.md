@@ -24,6 +24,7 @@ The React frontend is built with Vite and served alongside the API:
 ```sh
 npm run dev
 npm run build
+npm test
 ```
 
 For local development with Vercel Functions, run `vercel dev`; it starts the

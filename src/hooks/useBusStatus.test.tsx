@@ -1,0 +1,135 @@
+/** @vitest-environment jsdom */
+
+import { renderHook, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { xorDecrypt } from '../../api/utils.js';
+import type { StatusResponse } from '../types';
+import { useBusStatus } from './useBusStatus';
+
+const location = { lat: -27.5, lon: 153 };
+const busToken = 'f2d10fe4-45df-4463-8bf9-86aa475b1402';
+
+function makePosition(): GeolocationPosition {
+	return {
+		coords: {
+			latitude: location.lat,
+			longitude: location.lon,
+			accuracy: 1,
+			altitude: null,
+			altitudeAccuracy: null,
+			heading: null,
+			speed: null,
+			toJSON: () => ({}),
+		},
+		timestamp: 0,
+		toJSON: () => ({}),
+	};
+}
+
+function makeResponse(status: number, body?: unknown): Response {
+	return {
+		status,
+		ok: status >= 200 && status < 300,
+		json: async () => body,
+	} as Response;
+}
+
+function allowLocation(): void {
+	const position = makePosition();
+	vi.stubGlobal('navigator', {
+		geolocation: {
+			getCurrentPosition: (success: PositionCallback) => success(position),
+		},
+	});
+}
+
+const validStatus: StatusResponse = {
+	status: 'on_time',
+	scheduledTime: 1000,
+	estimatedTime: Math.floor(Date.now() / 1000) + 3600,
+	delay: null,
+	nearest: {
+		stopId: 'stop-1',
+		stopName: 'Queen Street',
+		stopLat: location.lat,
+		stopLon: location.lon,
+		distance: 0,
+		routeIds: ['61'],
+	},
+};
+
+let fetchMock: ReturnType<typeof vi.fn<typeof fetch>>;
+
+beforeEach(() => {
+	allowLocation();
+	fetchMock = vi.fn<typeof fetch>();
+	fetchMock.mockResolvedValue(makeResponse(200, validStatus));
+	vi.stubGlobal('fetch', fetchMock);
+	vi.spyOn(console, 'error').mockImplementation(() => {});
+});
+
+afterEach(() => {
+	vi.restoreAllMocks();
+	vi.unstubAllGlobals();
+});
+
+describe('useBusStatus', () => {
+	it('posts an encrypted location and stores a valid bus response', async () => {
+		const { result } = renderHook(() => useBusStatus());
+
+		await waitFor(() => expect(result.current.screen).toBe('active'));
+
+		expect(result.current.status).toEqual(validStatus);
+		expect(result.current.location).toEqual(location);
+		expect(result.current.distance).toBe(0);
+		const requestBody = JSON.parse(
+			String(fetchMock.mock.calls[0]?.[1]?.body),
+		) as { loc: string };
+		expect(xorDecrypt(requestBody.loc, busToken)).toBe(
+			JSON.stringify(location),
+		);
+	});
+
+	it('shows no-service when the API reports no upcoming bus', async () => {
+		fetchMock.mockResolvedValue(makeResponse(200, { status: 'no_service' }));
+
+		const { result } = renderHook(() => useBusStatus());
+
+		await waitFor(() => expect(result.current.screen).toBe('no-service'));
+		expect(result.current.status).toBeNull();
+	});
+
+	it('shows the no-stop state when the API reports that no stop was found', async () => {
+		fetchMock.mockResolvedValue(makeResponse(404));
+
+		const { result } = renderHook(() => useBusStatus());
+
+		await waitFor(() => expect(result.current.screen).toBe('no-stop'));
+		expect(result.current.status).toBeNull();
+		expect(result.current.stopVisible).toBe(false);
+	});
+
+	it('shows the location error screen when geolocation is denied', async () => {
+		vi.stubGlobal('navigator', {
+			geolocation: {
+				getCurrentPosition: (
+					_success: PositionCallback,
+					error: PositionErrorCallback,
+				) =>
+					error({
+						code: 1,
+						message: 'Permission denied',
+						PERMISSION_DENIED: 1,
+						POSITION_UNAVAILABLE: 2,
+						TIMEOUT: 3,
+					}),
+			},
+		});
+
+		const { result } = renderHook(() => useBusStatus());
+
+		await waitFor(() => expect(result.current.screen).toBe('no-location'));
+		expect(fetchMock).not.toHaveBeenCalled();
+	});
+});

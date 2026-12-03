@@ -3,11 +3,12 @@ export function getMapUrl(
 	longitude: number,
 	locationName: string,
 ): string {
+	const coordinatePair = `${latitude},${longitude}`;
+
 	if (typeof navigator === 'undefined') {
-		return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${latitude},${longitude}`)}`;
+		return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(coordinatePair)}`;
 	}
 
-	const coordinatePair = `${latitude},${longitude}`;
 	const isAppleDevice =
 		/iphone|ipad|ipod|macintosh|mac os x|macintel|macppc/i.test(
 			navigator.userAgent,
