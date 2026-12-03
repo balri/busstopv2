@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { xorDecrypt } from '../../api/utils.js';
@@ -10,11 +10,14 @@ import { useBusStatus } from './useBusStatus';
 const location = { lat: -27.5, lon: 153 };
 const busToken = 'f2d10fe4-45df-4463-8bf9-86aa475b1402';
 
-function makePosition(): GeolocationPosition {
+function makePosition(
+	latitude = location.lat,
+	longitude = location.lon,
+): GeolocationPosition {
 	return {
 		coords: {
-			latitude: location.lat,
-			longitude: location.lon,
+			latitude,
+			longitude,
 			accuracy: 1,
 			altitude: null,
 			altitudeAccuracy: null,
@@ -72,6 +75,7 @@ beforeEach(() => {
 afterEach(() => {
 	vi.restoreAllMocks();
 	vi.unstubAllGlobals();
+	vi.useRealTimers();
 });
 
 describe('useBusStatus', () => {
@@ -131,5 +135,43 @@ describe('useBusStatus', () => {
 
 		await waitFor(() => expect(result.current.screen).toBe('no-location'));
 		expect(fetchMock).not.toHaveBeenCalled();
+	});
+
+	it('completes the arrival check when location takes longer than a timer tick', async () => {
+		let locationRequests = 0;
+		let resolveArrival: PositionCallback | undefined;
+		const getCurrentPosition = vi.fn((success: PositionCallback) => {
+			locationRequests++;
+			if (locationRequests === 1) {
+				success(makePosition());
+			} else if (locationRequests === 2) {
+				resolveArrival = success;
+			} else {
+				success(makePosition());
+			}
+		});
+		vi.stubGlobal('navigator', {
+			geolocation: { getCurrentPosition },
+		});
+		fetchMock.mockResolvedValue(
+			makeResponse(200, {
+				...validStatus,
+				estimatedTime: 0,
+			}),
+		);
+
+		const { result } = renderHook(() => useBusStatus());
+
+		await waitFor(() => expect(result.current.screen).toBe('active'));
+		expect(getCurrentPosition).toHaveBeenCalledTimes(2);
+
+		await new Promise((resolve) => window.setTimeout(resolve, 1100));
+		await act(async () => {
+			resolveArrival?.(makePosition(-27.51, 153));
+		});
+
+		await waitFor(() => expect(result.current.screen).toBe('not-close'));
+		expect(result.current.stopVisible).toBe(true);
+		expect(fetchMock).toHaveBeenCalledOnce();
 	});
 });

@@ -13,6 +13,8 @@ import {
 export function useBusStatus() {
 	const pollEnabledRef = useRef(true);
 	const arrivedRef = useRef(false);
+	const currentStatusRef = useRef<StatusResponse | null>(null);
+	const mountedRef = useRef(false);
 	const [screen, setScreen] = useState<Screen>('loading');
 	const [status, setStatus] = useState<StatusResponse | null>(null);
 	const [location, setLocation] = useState<Coordinates | null>(null);
@@ -20,12 +22,21 @@ export function useBusStatus() {
 	const [now, setNow] = useState(() => Math.floor(Date.now() / 1000));
 	const [stopVisible, setStopVisible] = useState(false);
 
+	useEffect(() => {
+		mountedRef.current = true;
+		return () => {
+			mountedRef.current = false;
+		};
+	}, []);
+
 	const stopPolling = useCallback(() => {
 		pollEnabledRef.current = false;
 	}, []);
 
 	const stopEverything = useCallback(() => {
 		stopPolling();
+		currentStatusRef.current = null;
+		arrivedRef.current = false;
 		setStatus(null);
 		setStopVisible(false);
 	}, [stopPolling]);
@@ -66,6 +77,8 @@ export function useBusStatus() {
 				body.status === 'no_service'
 			) {
 				setScreen('no-service');
+				currentStatusRef.current = null;
+				arrivedRef.current = false;
 				setStatus(null);
 				setStopVisible(false);
 				return;
@@ -76,6 +89,8 @@ export function useBusStatus() {
 				throw new Error('Status API returned an invalid response');
 			}
 
+			currentStatusRef.current = result;
+			arrivedRef.current = false;
 			setStatus(result);
 			setDistance(
 				haversine(
@@ -158,11 +173,12 @@ export function useBusStatus() {
 		if (arrivedRef.current || screen !== 'active') return;
 
 		arrivedRef.current = true;
-
-		let cancelled = false;
+		stopPolling();
 		void getPosition()
 			.then((coords) => {
-				if (cancelled) return;
+				if (!mountedRef.current || currentStatusRef.current !== status) {
+					return;
+				}
 				updateLocation(coords);
 				const currentDistance = haversine(
 					coords.lat,
@@ -176,18 +192,16 @@ export function useBusStatus() {
 					return;
 				}
 				setScreen('not-close');
-				stopPolling();
 				setStopVisible(true);
 			})
 			.catch((error: unknown) => {
-				if (cancelled) return;
+				if (!mountedRef.current || currentStatusRef.current !== status) {
+					return;
+				}
 				console.error('Failed to check location at arrival:', error);
 				stopEverything();
 				setScreen('no-location');
 			});
-		return () => {
-			cancelled = true;
-		};
 	}, [now, screen, status, stopEverything, stopPolling, updateLocation]);
 
 	return { screen, status, location, distance, now, stopVisible };
