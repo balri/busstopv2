@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { xorDecrypt } from '../../api/utils.js';
 import type { StatusResponse } from '../types';
+import { POLL_INTERVAL } from '../utils/busStatus';
 import { useBusStatus } from './useBusStatus';
 
 const location = { lat: -27.5, lon: 153 };
@@ -146,6 +147,53 @@ describe('useBusStatus', () => {
 			resolveRefresh?.(makeResponse(200, validStatus));
 		});
 		await waitFor(() => expect(result.current.isStatusLoading).toBe(false));
+	});
+
+	it('waits a full polling interval after refreshing when the window becomes visible', async () => {
+		vi.useFakeTimers();
+		const { result } = renderHook(() => useBusStatus());
+
+		await act(async () => {
+			await Promise.resolve();
+			await Promise.resolve();
+			await Promise.resolve();
+			await Promise.resolve();
+		});
+		expect(result.current.screen).toBe('active');
+		expect(fetchMock).toHaveBeenCalledOnce();
+
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(POLL_INTERVAL - 10_000);
+		});
+		Object.defineProperty(document, 'hidden', {
+			configurable: true,
+			value: true,
+		});
+		act(() => {
+			document.dispatchEvent(new Event('visibilitychange'));
+		});
+		Object.defineProperty(document, 'hidden', {
+			configurable: true,
+			value: false,
+		});
+		await act(async () => {
+			document.dispatchEvent(new Event('visibilitychange'));
+			await Promise.resolve();
+			await Promise.resolve();
+			await Promise.resolve();
+			await Promise.resolve();
+		});
+		expect(fetchMock).toHaveBeenCalledTimes(2);
+
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(10_000);
+		});
+		expect(fetchMock).toHaveBeenCalledTimes(2);
+
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(POLL_INTERVAL - 10_000);
+		});
+		expect(fetchMock).toHaveBeenCalledTimes(3);
 	});
 
 	it('shows no-service when the API reports no upcoming bus', async () => {

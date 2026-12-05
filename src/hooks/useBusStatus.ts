@@ -16,6 +16,7 @@ export function useBusStatus() {
 	const currentStatusRef = useRef<StatusResponse | null>(null);
 	const mountedRef = useRef(false);
 	const visibilityRefreshRef = useRef(false);
+	const pollTimerRef = useRef<number | null>(null);
 	const statusRequestCountRef = useRef(0);
 	const [screen, setScreen] = useState<Screen>('loading');
 	const [status, setStatus] = useState<StatusResponse | null>(null);
@@ -28,6 +29,10 @@ export function useBusStatus() {
 
 	const stopPolling = useCallback(() => {
 		pollEnabledRef.current = false;
+		if (pollTimerRef.current !== null) {
+			window.clearInterval(pollTimerRef.current);
+			pollTimerRef.current = null;
+		}
 	}, []);
 
 	const stopEverything = useCallback(() => {
@@ -120,6 +125,18 @@ export function useBusStatus() {
 		}
 	}, [stopEverything, stopPolling, updateLocation]);
 
+	const resetPollTimer = useCallback(() => {
+		if (!mountedRef.current || !pollEnabledRef.current) return;
+		if (pollTimerRef.current !== null) {
+			window.clearInterval(pollTimerRef.current);
+		}
+		pollTimerRef.current = window.setInterval(() => {
+			if (!document.hidden && pollEnabledRef.current) {
+				void fetchStatus();
+			}
+		}, POLL_INTERVAL);
+	}, [fetchStatus]);
+
 	useEffect(() => {
 		mountedRef.current = true;
 		const handleVisibilityChange = () => {
@@ -137,11 +154,13 @@ export function useBusStatus() {
 				return;
 			}
 
+			resetPollTimer();
 			visibilityRefreshRef.current = true;
 			setRefreshingOnVisible(true);
 			void fetchStatus().finally(() => {
 				visibilityRefreshRef.current = false;
 				if (!mountedRef.current) return;
+				resetPollTimer();
 				setRefreshingOnVisible(false);
 				setNow(Math.floor(Date.now() / 1000));
 			});
@@ -151,17 +170,17 @@ export function useBusStatus() {
 			mountedRef.current = false;
 			document.removeEventListener('visibilitychange', handleVisibilityChange);
 		};
-	}, [fetchStatus]);
+	}, [fetchStatus, resetPollTimer]);
 
 	useEffect(() => {
-		void fetchStatus();
-		const timer = window.setInterval(() => {
-			if (!document.hidden && pollEnabledRef.current) {
-				void fetchStatus();
+		void fetchStatus().finally(resetPollTimer);
+		return () => {
+			if (pollTimerRef.current !== null) {
+				window.clearInterval(pollTimerRef.current);
+				pollTimerRef.current = null;
 			}
-		}, POLL_INTERVAL);
-		return () => window.clearInterval(timer);
-	}, [fetchStatus]);
+		};
+	}, [fetchStatus, resetPollTimer]);
 
 	useEffect(() => {
 		if (!status || screen !== 'active') return;
