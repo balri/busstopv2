@@ -27,6 +27,7 @@ describe('StatusPanel', () => {
 
 		expect(markup).toContain('Loading...');
 		expect(markup).toContain('Finding the next bus...');
+		expect(markup).toContain('class="loading-spinner" aria-hidden="true"');
 	});
 
 	it('shows the timetable link when there is no service', () => {
@@ -36,6 +37,14 @@ describe('StatusPanel', () => {
 
 		expect(markup).toContain('NO SERVICE');
 		expect(markup).toContain('View timetables on TransLink');
+	});
+
+	it('shows the spinner while an active status is refreshing', () => {
+		const markup = renderToStaticMarkup(
+			<StatusPanel screen="active" status={status} now={1000} isLoading />,
+		);
+
+		expect(markup).toContain('class="loading-spinner" aria-hidden="true"');
 	});
 
 	it('shows the delay and countdown for an active late bus', () => {

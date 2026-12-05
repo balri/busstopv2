@@ -12,6 +12,7 @@ interface StatusPanelProps {
 	screen: Screen;
 	status: StatusResponse | null;
 	now: number;
+	isLoading?: boolean;
 }
 
 export function StatusHeading({
@@ -60,7 +61,12 @@ export function StatusHeading({
 	);
 }
 
-export function StatusPanel({ screen, status, now }: StatusPanelProps) {
+export function StatusPanel({
+	screen,
+	status,
+	now,
+	isLoading = screen === 'loading',
+}: StatusPanelProps) {
 	const secondsLeft = status ? Math.max(0, status.estimatedTime - now) : 0;
 	const delayMinutes = status?.delay ? Math.round(status.delay / 60) : 0;
 	const currentStatus = status?.status.replace('_', ' ') ?? '';
@@ -151,6 +157,7 @@ export function StatusPanel({ screen, status, now }: StatusPanelProps) {
 		<>
 			<div className="status-text" aria-live="polite">
 				{statusText}
+				{isLoading && <span className="loading-spinner" aria-hidden="true" />}
 			</div>
 			<div className="times" aria-live="polite">
 				{message}

@@ -110,6 +110,44 @@ describe('useBusStatus', () => {
 		);
 	});
 
+	it('tracks an in-flight status refresh while retaining the current status', async () => {
+		const { result } = renderHook(() => useBusStatus());
+
+		await waitFor(() => expect(result.current.screen).toBe('active'));
+		expect(result.current.isStatusLoading).toBe(false);
+
+		let resolveRefresh: ((response: Response) => void) | undefined;
+		fetchMock.mockImplementationOnce(
+			() =>
+				new Promise((resolve) => {
+					resolveRefresh = resolve;
+				}),
+		);
+		Object.defineProperty(document, 'hidden', {
+			configurable: true,
+			value: true,
+		});
+		await act(async () => {
+			document.dispatchEvent(new Event('visibilitychange'));
+		});
+		Object.defineProperty(document, 'hidden', {
+			configurable: true,
+			value: false,
+		});
+		await act(async () => {
+			document.dispatchEvent(new Event('visibilitychange'));
+		});
+
+		await waitFor(() => expect(result.current.isStatusLoading).toBe(true));
+		expect(result.current.screen).toBe('active');
+		expect(result.current.status).toEqual(validStatus);
+
+		await act(async () => {
+			resolveRefresh?.(makeResponse(200, validStatus));
+		});
+		await waitFor(() => expect(result.current.isStatusLoading).toBe(false));
+	});
+
 	it('shows no-service when the API reports no upcoming bus', async () => {
 		fetchMock.mockResolvedValue(makeResponse(200, { status: 'no_service' }));
 

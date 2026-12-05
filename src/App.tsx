@@ -5,8 +5,15 @@ import { useBusStatus } from './hooks/useBusStatus';
 import { useSky } from './hooks/useSky';
 
 function App() {
-	const { screen, status, location, distance, now, stopVisible } =
-		useBusStatus();
+	const {
+		screen,
+		status,
+		location,
+		distance,
+		now,
+		stopVisible,
+		isStatusLoading,
+	} = useBusStatus();
 	const sky = useSky(location);
 	const headlightsOn =
 		sky?.isNight &&
@@ -32,7 +39,12 @@ function App() {
 				headlightsOn={Boolean(headlightsOn)}
 				stopVisible={stopVisible}
 			/>
-			<StatusPanel screen={screen} status={status} now={now} />
+			<StatusPanel
+				screen={screen}
+				status={status}
+				now={now}
+				isLoading={screen === 'loading' || isStatusLoading}
+			/>
 			<a
 				href="https://www.geocaching.com/account/messagecenter?recipientId=6d39c562-596e-43d8-9bb0-6285f731f563&gcCode=GCBCF1A"
 				className="help-link"

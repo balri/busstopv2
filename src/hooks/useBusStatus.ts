@@ -16,8 +16,10 @@ export function useBusStatus() {
 	const currentStatusRef = useRef<StatusResponse | null>(null);
 	const mountedRef = useRef(false);
 	const visibilityRefreshRef = useRef(false);
+	const statusRequestCountRef = useRef(0);
 	const [screen, setScreen] = useState<Screen>('loading');
 	const [status, setStatus] = useState<StatusResponse | null>(null);
+	const [isStatusLoading, setIsStatusLoading] = useState(false);
 	const [location, setLocation] = useState<Coordinates | null>(null);
 	const [distance, setDistance] = useState<number | null>(null);
 	const [now, setNow] = useState(() => Math.floor(Date.now() / 1000));
@@ -44,11 +46,21 @@ export function useBusStatus() {
 		try {
 			const coords = await getPosition();
 			updateLocation(coords);
-			const response = await fetch('/api/status', {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ loc: encryptLocation(coords) }),
-			});
+			statusRequestCountRef.current += 1;
+			setIsStatusLoading(true);
+			let response: Response;
+			let body: unknown = null;
+			try {
+				response = await fetch('/api/status', {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({ loc: encryptLocation(coords) }),
+				});
+				if (response.ok) body = await response.json();
+			} finally {
+				statusRequestCountRef.current -= 1;
+				setIsStatusLoading(statusRequestCountRef.current > 0);
+			}
 
 			if (response.status === 404) {
 				setScreen('no-stop');
@@ -64,7 +76,6 @@ export function useBusStatus() {
 				throw new Error(`Status request failed: ${response.status}`);
 			}
 
-			const body: unknown = await response.json();
 			if (
 				typeof body === 'object' &&
 				body !== null &&
@@ -246,5 +257,13 @@ export function useBusStatus() {
 		updateLocation,
 	]);
 
-	return { screen, status, location, distance, now, stopVisible };
+	return {
+		screen,
+		status,
+		location,
+		distance,
+		now,
+		stopVisible,
+		isStatusLoading,
+	};
 }
