@@ -31,6 +31,125 @@ body {
 	transition: background 1s;
 }
 
+.christmas-snow {
+	inset: 0;
+	pointer-events: none;
+	position: absolute;
+	z-index: 1;
+	animation: christmas-snowfall 9s linear infinite;
+	background-image:
+		radial-gradient(2px 2px at 20px 30px, #fff 99%, transparent),
+		radial-gradient(3px 3px at 55px 85px, #fff 99%, transparent),
+		radial-gradient(2px 2px at 80px 150px, #fff 99%, transparent),
+		radial-gradient(3px 3px at 105px 35px, #fff 99%, transparent),
+		radial-gradient(2px 2px at 125px 125px, #fff 99%, transparent),
+		radial-gradient(3px 3px at 140px 60px, #fff 99%, transparent),
+		radial-gradient(2px 2px at 165px 100px, #fff 99%, transparent),
+		radial-gradient(3px 3px at 185px 170px, #fff 99%, transparent),
+		radial-gradient(2px 2px at 205px 55px, #fff 99%, transparent),
+		radial-gradient(2px 2px at 30px 180px, #fff 99%, transparent),
+		radial-gradient(3px 3px at 95px 190px, #fff 99%, transparent),
+		radial-gradient(2px 2px at 155px 20px, #fff 99%, transparent);
+	background-size: 220px 220px;
+	opacity: 0.7;
+}
+
+@keyframes christmas-snowfall {
+	to {
+		background-position: 0 220px;
+	}
+}
+
+.christmas .road {
+	background-color: #43534a;
+}
+
+.christmas-holly {
+	height: 2.5rem;
+	pointer-events: none;
+	position: absolute;
+	top: 0.5rem;
+	width: 3.25rem;
+	z-index: 3;
+}
+
+.christmas-holly-left {
+	left: 0.4rem;
+}
+
+.christmas-holly-right {
+	right: 0.4rem;
+	transform: scaleX(-1);
+}
+
+.christmas-holly::before {
+	background: #76552d;
+	content: '';
+	height: 2px;
+	left: 0.35rem;
+	position: absolute;
+	top: 1.2rem;
+	transform: rotate(-12deg);
+	width: 2.2rem;
+}
+
+.holly-leaf {
+	background: #1b6b3a;
+	clip-path: polygon(
+		0 50%,
+		15% 35%,
+		25% 7%,
+		40% 25%,
+		50% 0,
+		60% 25%,
+		80% 10%,
+		82% 37%,
+		100% 50%,
+		82% 62%,
+		78% 90%,
+		58% 74%,
+		50% 100%,
+		40% 75%,
+		18% 90%,
+		17% 63%
+	);
+	height: 0.9rem;
+	position: absolute;
+	width: 1.65rem;
+}
+
+.holly-leaf:nth-child(1) {
+	left: 0.05rem;
+	top: 0.8rem;
+	transform: rotate(25deg);
+}
+
+.holly-leaf:nth-child(2) {
+	left: 0.85rem;
+	top: 0.15rem;
+	transform: rotate(65deg);
+}
+
+.holly-leaf:nth-child(3) {
+	left: 1.15rem;
+	top: 1.05rem;
+	transform: rotate(-20deg);
+}
+
+.holly-berries {
+	background: #e63946;
+	border: 1px solid #a4161a;
+	border-radius: 50%;
+	height: 0.38rem;
+	left: 1.45rem;
+	position: absolute;
+	top: 0.9rem;
+	width: 0.38rem;
+	box-shadow:
+		0.27rem 0.16rem 0 -0.02rem #e63946,
+		0.11rem -0.28rem 0 -0.02rem #e63946;
+}
+
 .app h1 {
 	color: #111;
 	font-size: 2.2rem;
@@ -45,6 +164,7 @@ body {
 }
 
 .road {
+	--bus-left: 45vw;
 	background: #555;
 	height: 70px;
 	margin: 1.5rem 0 0;
@@ -87,14 +207,73 @@ body {
 	animation-play-state: paused;
 }
 
-.bus {
+.bus-container {
 	height: auto;
-	left: 45%;
+	left: var(--bus-left);
 	position: absolute;
 	top: -0.5rem;
 	transform: translateY(-50%);
 	width: 4.5rem;
 	z-index: 10;
+}
+
+.bus {
+	display: block;
+	height: auto;
+	position: relative;
+	width: 100%;
+}
+
+.santa-hat {
+	height: 1rem;
+	left: 3.7rem;
+	position: absolute;
+	top: 0.35rem;
+	transform: scaleX(-1) rotate(-20deg);
+	width: 1.3rem;
+	z-index: 1;
+}
+
+.santa-hat::before {
+	background: #d62828;
+	clip-path: polygon(18% 100%, 30% 43%, 65% 0, 78% 44%, 100% 100%);
+	content: '';
+	inset: 0 0 0.22rem;
+	position: absolute;
+}
+
+.santa-hat::after {
+	background: #fff;
+	border-radius: 1rem;
+	bottom: 0;
+	box-shadow: 0.88rem -0.8rem 0 -0.02rem #fff;
+	content: '';
+	height: 0.24rem;
+	left: 0;
+	position: absolute;
+	width: 1.35rem;
+}
+
+.christmas-tree {
+	font-size: 2rem;
+	line-height: 1;
+	position: absolute;
+	right: calc(12% + 2rem);
+	top: -1.8rem;
+	width: 2rem;
+	z-index: 8;
+}
+
+.road-snowman {
+	filter: drop-shadow(0 1px 2px rgb(0 0 0 / 35%));
+	font-size: 2rem;
+	line-height: 1;
+	position: absolute;
+	right: 12%;
+	text-align: center;
+	top: -1.8rem;
+	width: 2rem;
+	z-index: 8;
 }
 
 .hidden {
@@ -177,6 +356,10 @@ body {
 	.loading-spinner {
 		animation: none;
 		border-top-color: transparent;
+	}
+
+	.christmas-snow {
+		animation: none;
 	}
 }
 
@@ -271,14 +454,10 @@ body {
 	}
 
 	.road {
+		--bus-left: 35vw;
 		height: 80px;
 		margin: 2.5rem 0;
 		width: 100vw;
-	}
-
-	.bus {
-		left: 35%;
-		width: 4.5rem;
 	}
 
 	.bus-stop {

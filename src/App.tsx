@@ -3,6 +3,7 @@ import { SkyScene } from './components/SkyScene';
 import { StatusHeading, StatusPanel } from './components/StatusPanel';
 import { useBusStatus } from './hooks/useBusStatus';
 import { useSky } from './hooks/useSky';
+import { isChristmasThemeActive } from './utils/seasonalTheme';
 
 function App() {
 	const {
@@ -15,6 +16,7 @@ function App() {
 		isStatusLoading,
 	} = useBusStatus();
 	const sky = useSky(location);
+	const isChristmas = isChristmasThemeActive();
 	const headlightsOn =
 		sky?.isNight &&
 		(screen === 'loading' ||
@@ -24,7 +26,7 @@ function App() {
 
 	return (
 		<main
-			className={sky?.isNight ? 'app night' : 'app'}
+			className={`app${sky?.isNight ? ' night' : ''}${isChristmas ? ' christmas' : ''}`}
 			style={
 				{
 					background: sky?.background,
@@ -32,12 +34,36 @@ function App() {
 				} as React.CSSProperties
 			}
 		>
+			{isChristmas && (
+				<>
+					<div className="christmas-snow" aria-hidden="true" />
+					<div
+						className="christmas-holly christmas-holly-left"
+						aria-hidden="true"
+					>
+						<span className="holly-leaf" />
+						<span className="holly-leaf" />
+						<span className="holly-leaf" />
+						<span className="holly-berries" />
+					</div>
+					<div
+						className="christmas-holly christmas-holly-right"
+						aria-hidden="true"
+					>
+						<span className="holly-leaf" />
+						<span className="holly-leaf" />
+						<span className="holly-leaf" />
+						<span className="holly-berries" />
+					</div>
+				</>
+			)}
 			<SkyScene sky={sky} />
 			<StatusHeading screen={screen} status={status} distance={distance} />
 			<RoadScene
 				hasBus={Boolean(status)}
 				headlightsOn={Boolean(headlightsOn)}
 				stopVisible={stopVisible}
+				isChristmas={isChristmas}
 			/>
 			<StatusPanel
 				screen={screen}

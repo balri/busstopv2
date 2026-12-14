@@ -24,16 +24,31 @@ const nightSky: SkyState = {
 describe('RoadScene', () => {
 	it('reflects bus and headlight visibility in its markup', () => {
 		const hiddenBus = renderToStaticMarkup(
-			<RoadScene hasBus={false} headlightsOn={false} stopVisible={false} />,
+			<RoadScene
+				hasBus={false}
+				headlightsOn={false}
+				stopVisible={false}
+				isChristmas={false}
+			/>,
 		);
 		const visibleBus = renderToStaticMarkup(
-			<RoadScene hasBus headlightsOn stopVisible={false} />,
+			<RoadScene hasBus headlightsOn stopVisible={false} isChristmas={false} />,
 		);
 
-		expect(hiddenBus).toContain('class="bus hidden"');
+		expect(hiddenBus).toContain('class="bus-container hidden"');
 		expect(hiddenBus).toContain('class="headlight-beam"');
-		expect(visibleBus).toContain('class="bus"');
+		expect(visibleBus).toContain('class="bus-container"');
 		expect(visibleBus).toContain('class="headlight-beam on"');
+	});
+
+	it('adds a snowman and Santa hat to the Christmas road scene', () => {
+		const markup = renderToStaticMarkup(
+			<RoadScene hasBus headlightsOn={false} stopVisible={false} isChristmas />,
+		);
+
+		expect(markup).toContain('class="road-snowman"');
+		expect(markup).toContain('class="santa-hat"');
+		expect(markup).toContain('class="christmas-tree"');
 	});
 });
 

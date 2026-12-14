@@ -5,12 +5,14 @@ interface RoadSceneProps {
 	hasBus: boolean;
 	headlightsOn: boolean;
 	stopVisible: boolean;
+	isChristmas: boolean;
 }
 
 export function RoadScene({
 	hasBus,
 	headlightsOn,
 	stopVisible,
+	isChristmas,
 }: RoadSceneProps) {
 	const [roadMoving, setRoadMoving] = useState(true);
 	const roadStyle: React.CSSProperties & {
@@ -24,11 +26,20 @@ export function RoadScene({
 
 	return (
 		<div className={`road${roadMoving ? '' : ' stopped'}`} style={roadStyle}>
-			<img
-				className={`bus${hasBus ? '' : ' hidden'}`}
-				src="/bus.svg"
-				alt="Bus"
-			/>
+			{isChristmas && (
+				<span className="road-snowman" aria-hidden="true">
+					☃️
+				</span>
+			)}
+			{isChristmas && (
+				<span className="christmas-tree" aria-hidden="true">
+					🎄
+				</span>
+			)}
+			<div className={`bus-container${hasBus ? '' : ' hidden'}`}>
+				<img className="bus" src="/bus.svg" alt="Bus" />
+				{isChristmas && <span className="santa-hat" aria-hidden="true" />}
+			</div>
 			<div
 				className={`headlight-beam${headlightsOn ? ' on' : ''}`}
 				aria-hidden="true"
