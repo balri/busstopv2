@@ -29,10 +29,17 @@ describe('RoadScene', () => {
 				headlightsOn={false}
 				stopVisible={false}
 				isChristmas={false}
+				isNewYears={false}
 			/>,
 		);
 		const visibleBus = renderToStaticMarkup(
-			<RoadScene hasBus headlightsOn stopVisible={false} isChristmas={false} />,
+			<RoadScene
+				hasBus
+				headlightsOn
+				stopVisible={false}
+				isChristmas={false}
+				isNewYears={false}
+			/>,
 		);
 
 		expect(hiddenBus).toContain('class="bus-container hidden"');
@@ -43,12 +50,33 @@ describe('RoadScene', () => {
 
 	it('adds a snowman and Santa hat to the Christmas road scene', () => {
 		const markup = renderToStaticMarkup(
-			<RoadScene hasBus headlightsOn={false} stopVisible={false} isChristmas />,
+			<RoadScene
+				hasBus
+				headlightsOn={false}
+				stopVisible={false}
+				isChristmas
+				isNewYears={false}
+			/>,
 		);
 
 		expect(markup).toContain('class="road-snowman"');
 		expect(markup).toContain('class="santa-hat"');
 		expect(markup).toContain('class="christmas-tree"');
+	});
+
+	it('adds a party hat to the bus for the New Year scene', () => {
+		const markup = renderToStaticMarkup(
+			<RoadScene
+				hasBus
+				headlightsOn={false}
+				stopVisible={false}
+				isChristmas={false}
+				isNewYears
+			/>,
+		);
+
+		expect(markup).toContain('class="party-hat"');
+		expect(markup).not.toContain('class="santa-hat"');
 	});
 });
 

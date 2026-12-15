@@ -60,6 +60,15 @@ body {
 	}
 }
 
+.new-years-fireworks {
+	height: 100%;
+	inset: 0;
+	pointer-events: none;
+	position: absolute;
+	width: 100%;
+	z-index: 1;
+}
+
 .christmas .road {
 	background-color: #43534a;
 }
@@ -252,6 +261,29 @@ body {
 	left: 0;
 	position: absolute;
 	width: 1.35rem;
+}
+
+.party-hat {
+	height: 1rem;
+	left: 3.7rem;
+	position: absolute;
+	top: 0.55rem;
+	transform: scaleX(-1) rotate(-20deg);
+	width: 1.3rem;
+	z-index: 1;
+}
+
+.party-hat::before {
+	background: repeating-linear-gradient(
+		45deg,
+		#e63946 0 4px,
+		#ffbe0b 4px 8px,
+		#4361ee 8px 12px
+	);
+	clip-path: polygon(18% 100%, 30% 43%, 65% 0, 78% 44%, 100% 100%);
+	content: '';
+	inset: 0 0 0.22rem;
+	position: absolute;
 }
 
 .christmas-tree {

@@ -1,9 +1,13 @@
+import { FireworksScene } from './components/FireworksScene';
 import { RoadScene } from './components/RoadScene';
 import { SkyScene } from './components/SkyScene';
 import { StatusHeading, StatusPanel } from './components/StatusPanel';
 import { useBusStatus } from './hooks/useBusStatus';
 import { useSky } from './hooks/useSky';
-import { isChristmasThemeActive } from './utils/seasonalTheme';
+import {
+	isChristmasThemeActive,
+	isNewYearsThemeActive,
+} from './utils/seasonalTheme';
 
 function App() {
 	const {
@@ -17,6 +21,7 @@ function App() {
 	} = useBusStatus();
 	const sky = useSky(location);
 	const isChristmas = isChristmasThemeActive();
+	const isNewYears = isNewYearsThemeActive();
 	const headlightsOn =
 		sky?.isNight &&
 		(screen === 'loading' ||
@@ -57,6 +62,7 @@ function App() {
 					</div>
 				</>
 			)}
+			{isNewYears && <FireworksScene />}
 			<SkyScene sky={sky} />
 			<StatusHeading screen={screen} status={status} distance={distance} />
 			<RoadScene
@@ -64,6 +70,7 @@ function App() {
 				headlightsOn={Boolean(headlightsOn)}
 				stopVisible={stopVisible}
 				isChristmas={isChristmas}
+				isNewYears={isNewYears}
 			/>
 			<StatusPanel
 				screen={screen}
